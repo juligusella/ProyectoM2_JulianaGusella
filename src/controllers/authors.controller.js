@@ -1,5 +1,3 @@
-const authors = require ('../data/authors');
-
 const pool = require('../config/db');
 
 const getAllAuthors = async (req, res) => {

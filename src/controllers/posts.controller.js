@@ -1,5 +1,3 @@
-const posts = require ('../data/posts');
-
 const pool = require('../config/db');
 
 const getAllPosts = async (req, res) => {
