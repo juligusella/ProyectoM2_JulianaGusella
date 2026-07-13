@@ -1,15 +1,22 @@
 const authors = require ('../data/authors');
 
-const getAllAuthors = (req, res) => {
-    res.json(authors);
+const pool = require('../config/db');
+
+const getAllAuthors = async (req, res) => {
+    const result = await pool.query('SELECT * FROM authors');
+    res.json(result.rows);
 };
-    
-const getAuthorById = (req, res) => {
+
+const getAuthorById = async (req, res) => {
     const id = Number(req.params.id);
+    const result = await pool.query(
+        'SELECT * FROM authors WHERE id = $1',
+        [id]
+    );
 
-    const author = authors.find(author => author.id === id);
+    const author = result.rows[0];
 
-    if (!author) {
+        if (!author) {
         return res.status(404).json({ 
             message: "Autor no encontrado" 
         });
@@ -18,60 +25,69 @@ const getAuthorById = (req, res) => {
     res.json(author);
 };
 
-const createAuthor = (req, res) => {
-    const { name, email, bio } = req.body;
 
-    if (!name || !email || !bio) {
+const createAuthor = async (req, res) => {
+    const { name, email } = req.body;
+
+    if (!name || !email ) {
         return res.status(400).json({
             message: "Todos los campos son obligatorios"
         });
     }
 
-    const newAuthor = {
-        id: authors.length + 1,
-        name,
-        email,
-        bio
-    };
+    const result = await pool.query(
+        'INSERT INTO authors (name, email) VALUES ($1, $2) RETURNING *',
+        [name, email]
+    );
 
-    authors.push(newAuthor);
+    const newAuthor = result.rows[0];
 
     res.status(201).json(newAuthor);
 }; 
 
-const deleteAuthor = (req, res) => {
+const deleteAuthor = async (req, res) => {
     const id = Number(req.params.id);
 
-    const index = authors.findIndex(author => author.id === id);
+    const result = await pool.query(
+        'DELETE FROM authors WHERE id = $1',
+        [id]
+    );
 
-    if (index === -1) {
+    if (result.rowCount === 0) {
         return res.status(404).json({ 
             message: "Autor no encontrado" 
         });
     }
 
-    authors.splice(index, 1);
-
-    res.status(204).send(); 
+    res.sendStatus(204); 
 };
 
-const updateAuthor = (req, res) => {
+const updateAuthor = async (req, res) => {
     const id = Number(req.params.id);
-    const { name, email, bio } = req.body;
+    const { name, email } = req.body;
 
-    const author = authors.find(author => author.id === id);
+     if (!name || !email ) {
+        return res.status(400).json({
+            message: "Todos los campos son obligatorios"    
+        });
+    }
 
-    if (!author) {
+    const result = await pool.query(
+        `UPDATE authors
+         SET name = $1, 
+             email = $2 
+         WHERE id = $3 
+         RETURNING *`,
+        [name, email, id]
+    );
+
+    if (result.rowCount === 0) {
         return res.status(404).json({ 
             message: "Autor no encontrado" 
         });
     }
 
-    author.name = name || author.name;
-    author.email = email || author.email;
-    author.bio = bio || author.bio;
-
-    res.json(author);
+    res.json(result.rows[0]);
 };
 
 module.exports = { 

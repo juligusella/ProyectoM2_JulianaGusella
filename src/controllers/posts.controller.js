@@ -1,13 +1,21 @@
 const posts = require ('../data/posts');
 
-const getAllPosts = (req, res) => {
-    res.json(posts);
+const pool = require('../config/db');
+
+const getAllPosts = async (req, res) => {
+    const result = await pool.query('SELECT * FROM posts');
+    res.json(result.rows);
 };
     
-const getPostById = (req, res) => {
+const getPostById = async (req, res) => {
     const id = Number(req.params.id);
 
-    const post = posts.find(post => post.id === id);
+    const result = await pool.query(
+        'SELECT * FROM posts WHERE id = $1',
+        [id]
+    );
+
+    const post = result.rows[0];
 
     if (!post) {
         return res.status(404).json({ 
@@ -18,7 +26,7 @@ const getPostById = (req, res) => {
     res.json(post);
 };
 
-const createPost = (req, res) => {
+const createPost = async (req, res) => {
     const { title, content, authorId } = req.body;
 
     if (!title || !content || !authorId) {
@@ -27,51 +35,61 @@ const createPost = (req, res) => {
         });
     }
 
-    const newPost = {
-        id: posts.length + 1,
-        title,
-        content,
-        authorId
-    };
-
-    posts.push(newPost);
-
-    res.status(201).json(newPost);
+    const result = await pool.query(
+        `INSERT INTO posts (title, content, author_id) 
+         VALUES ($1, $2, $3) 
+         RETURNING *`,
+        [title, content, authorId]
+    );
+    
+    res.status(201).json(result.rows[0]);
 }; 
 
-const deletePost = (req, res) => {
+
+const deletePost = async (req, res) => {
     const id = Number(req.params.id);
 
-    const index = posts.findIndex(post => post.id === id);
+    const result = await pool.query(
+        'DELETE FROM posts WHERE id = $1',
+        [id]
+    );
 
-    if (index === -1) {
+    if (result.rowCount === 0) {
         return res.status(404).json({ 
             message: "Publicación no encontrada" 
         });
     }
 
-    posts.splice(index, 1);
-
-    res.status(204).send(); 
+    res.sendStatus(204); 
 };
 
-const updatePost = (req, res) => {
+const updatePost = async (req, res) => {
     const id = Number(req.params.id);
     const { title, content, authorId } = req.body;
 
-    const post = posts.find(post => post.id === id);
+    if (!title || !content || !authorId) {
+        return res.status(400).json({
+            message: "Todos los campos son obligatorios"
+        });
+    }
 
-    if (!post) {
+    const result = await pool.query(
+        `UPDATE posts
+         SET title = $1, 
+             content = $2, 
+             author_id = $3 
+         WHERE id = $4 
+         RETURNING *`,
+        [title, content, authorId, id]
+    );
+
+    if (result.rowCount === 0) {
         return res.status(404).json({ 
             message: "Publicación no encontrada" 
         });
     }
 
-    post.title = title || post.title;
-    post.content = content || post.content;
-    post.authorId = authorId || post.authorId;
-
-    res.json(post);
+    res.json(result.rows[0]);
 };
 
 module.exports = { 
