@@ -2,6 +2,8 @@ const express = require("express");
 const app = express();
 
 const authorsRoutes = require("./routes/authors.routes");
+const postsRoutes = require("./routes/posts.routes");
+const errorHandler = require("./middlewares/errorHandler");
 
 app.use(express.json());
 
@@ -10,9 +12,7 @@ app.get("/", (req, res) => {
 });
 
 app.use("/authors", authorsRoutes);
+app.use("/posts", postsRoutes);
+app.use(errorHandler);
 
 module.exports = app;
-
-const postsRoutes = require("./routes/posts.routes");
-
-app.use("/posts", postsRoutes);
