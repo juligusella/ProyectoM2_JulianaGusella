@@ -13,6 +13,7 @@ app.get("/", (req, res) => {
 
 app.use("/authors", authorsRoutes);
 app.use("/posts", postsRoutes);
+
 app.use(errorHandler);
 
 module.exports = app;

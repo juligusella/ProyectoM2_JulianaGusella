@@ -1,9 +1,16 @@
-const pool = require('../config/db');
+const {
+    getAllPostsService,
+    getPostByIdService,
+    getPostsByAuthorService,
+    createPostService,
+    deletePostService,
+    updatePostService
+} = require('../services/posts.service');
 
 const getAllPosts = async (req, res, next) => {
     try {
-        const result = await pool.query('SELECT * FROM posts');
-        res.json(result.rows);
+        const posts = await getAllPostsService();
+        res.json(posts);
     }   catch (error) {
         next(error);
     }
@@ -13,12 +20,7 @@ const getPostById = async (req, res, next) => {
     try {
         const id = Number(req.params.id);
 
-        const result = await pool.query(
-            'SELECT * FROM posts WHERE id = $1',
-            [id]
-        );
-
-        const post = result.rows[0];
+        const post = await getPostByIdService(id);
 
         if (!post) {
             return res.status(404).json({ 
@@ -34,14 +36,11 @@ const getPostById = async (req, res, next) => {
 
 const getPostsByAuthor = async (req, res, next) => {
     try {
-        const authorId = Number(req.params.authorId);
+        const author_id = Number(req.params.authorId);
    
-        const result = await pool.query(
-            'SELECT * FROM posts WHERE author_id = $1',
-            [authorId]
-        );
+        const posts = await getPostsByAuthorService(author_id);
 
-        res.json(result.rows);
+        res.json(posts);
     }   catch (error) {
         next(error);
     }
@@ -50,22 +49,17 @@ const getPostsByAuthor = async (req, res, next) => {
 const createPost = async (req, res, next) => {
     try {
     
-        const { title, content, authorId } = req.body;
+        const { title, content, author_id } = req.body;
 
-        if (!title || !content || !authorId) {
+        if (!title || !content || !author_id) {
             return res.status(400).json({
                 message: "Todos los campos son obligatorios"
             });
         }
 
-        const result = await pool.query(
-            `INSERT INTO posts (title, content, author_id) 
-             VALUES ($1, $2, $3) 
-             RETURNING *`,
-            [title, content, authorId]
-        );
-    
-        res.status(201).json(result.rows[0]);
+        const post = await createPostService(title, content, author_id);
+
+        res.status(201).json(post);
     }   catch (error) {
         next(error);
     }
@@ -75,12 +69,9 @@ const deletePost = async (req, res, next) => {
     try {
         const id = Number(req.params.id);
 
-        const result = await pool.query(
-            'DELETE FROM posts WHERE id = $1',
-            [id]
-        );
+        const post = await deletePostService(id);
 
-        if (result.rowCount === 0) {
+        if (!post) {
             return res.status(404).json({ 
                 message: "Publicación no encontrada" 
             });
@@ -95,31 +86,23 @@ const deletePost = async (req, res, next) => {
 const updatePost = async (req, res, next) => {
     try {
         const id = Number(req.params.id);
-        const { title, content, authorId } = req.body;
+        const { title, content, author_id } = req.body;
 
-        if (!title || !content || !authorId) {
+        if (!title || !content || !author_id) {
             return res.status(400).json({
                 message: "Todos los campos son obligatorios"
             });
         }
 
-        const result = await pool.query(
-            `UPDATE posts
-             SET title = $1, 
-                 content = $2, 
-                 author_id = $3 
-            WHERE id = $4 
-            RETURNING *`,
-            [title, content, authorId, id]
-        );
+        const post = await updatePostService(id, title, content, author_id);
 
-        if (result.rowCount === 0) {
+        if (!post) {
             return res.status(404).json({ 
                 message: "Publicación no encontrada" 
             });
         }
 
-        res.json(result.rows[0]);
+        res.json(post);
     }   catch (error) {
         next(error);
     }

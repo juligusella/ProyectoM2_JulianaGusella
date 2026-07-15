@@ -1,9 +1,15 @@
-const pool = require('../config/db');
+const { 
+    getAllAuthorsService,
+    getAuthorByIdService,
+    createAuthorService,
+    deleteAuthorService,
+    updateAuthorService
+ } = require("../services/authors.service");
 
 const getAllAuthors = async (req, res, next) => {
     try {
-        const result = await pool.query('SELECT * FROM authors');
-        res.json(result.rows);
+        const authors = await getAllAuthorsService();
+        res.json(authors);
     }   catch (error) {
         next(error);
     }
@@ -13,12 +19,7 @@ const getAuthorById = async (req, res, next) => {
     try {
         const id = Number(req.params.id);
 
-        const result = await pool.query(
-            'SELECT * FROM authors WHERE id = $1',
-            [id]
-        );
-
-        const author = result.rows[0];
+        const author = await getAuthorByIdService(id);
 
         if (!author) {
             return res.status(404).json({ 
@@ -42,14 +43,9 @@ const createAuthor = async (req, res, next) => {
             });
         }
 
-        const result = await pool.query(
-            `INSERT INTO authors (name, email) 
-             VALUES ($1, $2) 
-             RETURNING *`,
-            [name, email]
-        );
+        const author = await createAuthorService(name, email);
 
-        res.status(201).json(result.rows[0]);
+        res.status(201).json(author);
     }   catch (error) {
         next(error);
     }
@@ -59,12 +55,9 @@ const deleteAuthor = async (req, res, next) => {
     try {
         const id = Number(req.params.id);
 
-        const result = await pool.query(
-            'DELETE FROM authors WHERE id = $1',
-            [id]
-        );
+        const deletedRows = await deleteAuthorService(id);
 
-        if (result.rowCount === 0) {
+        if (!deletedRows) {
             return res.status(404).json({ 
                 message: "Autor no encontrado" 
             });
@@ -83,26 +76,19 @@ const updateAuthor = async (req, res, next) => {
 
         if (!name || !email ) {
             return res.status(400).json({
-                message: "Todos los campos son obligatorios"    
+                message: "Todos los campos son obligatorios",    
             });
         }
 
-        const result = await pool.query(
-            `UPDATE authors
-             SET name = $1, 
-             email = $2 
-             WHERE id = $3 
-             RETURNING *`,
-            [name, email, id]
-        );
+        const author = await updateAuthorService(id, name, email);
 
-        if (result.rowCount === 0) {
+        if (!author) {
             return res.status(404).json({ 
                 message: "Autor no encontrado" 
             });
         }
 
-        res.json(result.rows[0]);
+        res.json(author);
     }   catch (error) {
         next(error);
     }
@@ -113,6 +99,6 @@ module.exports = {
     getAuthorById,
     createAuthor,
     deleteAuthor,
-    updateAuthor    
+    updateAuthor,    
 };    
 
