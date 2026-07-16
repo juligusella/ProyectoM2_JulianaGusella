@@ -6,8 +6,8 @@ info:
   description: API REST para gestionar autores y posts de un blog.
 
 servers:
-    - url: http://localhost:3000
-      description: Desarrollo local
+    - url: https://proyectom2julianagusella-production.up.railway.app
+      description: Servidor de produccion (Railway)
 
 paths:
     /authors:
