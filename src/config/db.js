@@ -1,5 +1,5 @@
-const { loadEnvFile } = require('node:process');
-loadEnvFile('.env');
+const { config } = require('dotenv');
+config();
 
 const { Pool } = require('pg');
 
